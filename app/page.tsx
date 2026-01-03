@@ -1,6 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Header from "@/components/Header";
+import Calendar from "@/components/Calendar";
+import WorkoutInput from "@/components/WorkoutInput";
 
 interface WorkoutSet {
   reps: number;
@@ -14,8 +17,9 @@ interface WorkoutEntry {
 }
 
 export default function Home() {
-  const [input, setInput] = useState("");
+  const [selectedDate, setSelectedDate] = useState(new Date());
   const [workouts, setWorkouts] = useState<WorkoutEntry[]>([]);
+  const [showInput, setShowInput] = useState(false);
 
   useEffect(() => {
     const saved = localStorage.getItem("workouts");
@@ -24,159 +28,149 @@ export default function Home() {
     }
   }, []);
 
-  const parseInput = (text: string) => {
-    const parts = text.split(/\s+/);
-    const repsPattern = /^(\d+)회$/;
-
-    const sets: WorkoutSet[] = [];
-    let exercise = "";
-
-    for (let i = 0; i < parts.length; i++) {
-      const part = parts[i];
-      const match = part.match(repsPattern);
-
-      if (match) {
-        sets.push({ reps: parseInt(match[1]) });
-      } else if (!exercise) {
-        exercise = parts.slice(0, i + 1).join(" ");
-      }
-    }
-
-    return { exercise, sets };
+  const handleDateSelect = (date: Date) => {
+    setSelectedDate(date);
+    setShowInput(true);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (!input.trim()) return;
-
-    const { exercise, sets } = parseInput(input);
-
-    if (!exercise || sets.length === 0) {
-      alert("올바른 형식으로 입력해주세요. 예: 힌두 푸시업 12회 10회");
-      return;
-    }
-
+  const handleWorkoutSubmit = (exercise: string, reps: number[]) => {
     const newWorkout: WorkoutEntry = {
       id: Date.now().toString(),
-      date: new Date().toISOString(),
+      date: selectedDate.toISOString(),
       exercise,
-      sets,
+      sets: reps.map((r) => ({ reps: r })),
     };
 
     const updated = [newWorkout, ...workouts];
     setWorkouts(updated);
     localStorage.setItem("workouts", JSON.stringify(updated));
-    setInput("");
+    setShowInput(false);
   };
 
   const deleteWorkout = (id: string) => {
-    const updated = workouts.filter(w => w.id !== id);
+    const updated = workouts.filter((w) => w.id !== id);
     setWorkouts(updated);
     localStorage.setItem("workouts", JSON.stringify(updated));
   };
 
-  const formatDate = (dateString: string) => {
+  const getWorkoutsForDate = (date: Date) => {
+    const dateString = date.toLocaleDateString("ko-KR");
+    return workouts.filter((w) => {
+      const workoutDate = new Date(w.date).toLocaleDateString("ko-KR");
+      return workoutDate === dateString;
+    });
+  };
+
+  const workoutDates = new Set(
+    workouts.map((w) => new Date(w.date).toLocaleDateString("ko-KR"))
+  );
+
+  const selectedDayWorkouts = getWorkoutsForDate(selectedDate);
+
+  const formatTime = (dateString: string) => {
     const date = new Date(dateString);
-    return date.toLocaleString("ko-KR", {
-      month: "long",
-      day: "numeric",
+    return date.toLocaleTimeString("ko-KR", {
       hour: "2-digit",
       minute: "2-digit",
     });
   };
 
-  const groupByDate = (workouts: WorkoutEntry[]) => {
-    const groups: { [key: string]: WorkoutEntry[] } = {};
-
-    workouts.forEach(workout => {
-      const date = new Date(workout.date).toLocaleDateString("ko-KR");
-      if (!groups[date]) {
-        groups[date] = [];
-      }
-      groups[date].push(workout);
-    });
-
-    return groups;
-  };
-
-  const groupedWorkouts = groupByDate(workouts);
-
   return (
-    <div className="max-w-2xl mx-auto p-4 sm:p-6">
-      <h1 className="text-3xl font-bold text-gray-900 mb-8">운동 기록</h1>
+    <div className="min-h-screen bg-gray-50">
+      <Header />
 
-      <form onSubmit={handleSubmit} className="mb-8">
-        <div className="flex gap-2">
-          <input
-            type="text"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder="예: 힌두 푸시업 12회 10회 8회"
-            className="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
-          <button
-            type="submit"
-            className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
-          >
-            추가
-          </button>
-        </div>
-        <p className="mt-2 text-sm text-gray-500">
-          운동 이름과 회수를 입력하세요. 예: 힌두 푸시업 12회 10회
-        </p>
-      </form>
+      <main className="max-w-4xl mx-auto p-4 sm:p-6">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div>
+            <Calendar
+              selectedDate={selectedDate}
+              onDateSelect={handleDateSelect}
+              workoutDates={workoutDates}
+            />
+          </div>
 
-      <div className="space-y-6">
-        {Object.entries(groupedWorkouts).map(([date, dayWorkouts]) => (
-          <div key={date} className="bg-white rounded-lg shadow-sm p-4">
-            <h2 className="text-lg font-semibold text-gray-700 mb-3 border-b pb-2">
-              {date}
-            </h2>
-            <div className="space-y-3">
-              {dayWorkouts.map((workout) => (
-                <div
-                  key={workout.id}
-                  className="flex items-center justify-between p-3 bg-gray-50 rounded-lg"
+          <div>
+            <div className="bg-white rounded-lg shadow-sm p-4">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-lg font-semibold">
+                  {selectedDate.toLocaleDateString("ko-KR", {
+                    month: "long",
+                    day: "numeric",
+                  })}
+                </h2>
+                <button
+                  onClick={() => setShowInput(true)}
+                  className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium"
                 >
-                  <div className="flex-1">
-                    <div className="flex items-baseline gap-2">
-                      <span className="font-medium text-gray-900">
-                        {workout.exercise}
-                      </span>
-                      <span className="text-sm text-gray-500">
-                        {formatDate(workout.date).split(" ").slice(-2).join(" ")}
-                      </span>
-                    </div>
-                    <div className="flex gap-2 mt-1">
-                      {workout.sets.map((set, idx) => (
-                        <span
-                          key={idx}
-                          className="inline-block px-2 py-1 text-sm bg-blue-100 text-blue-800 rounded"
+                  + 운동 추가
+                </button>
+              </div>
+
+              {selectedDayWorkouts.length > 0 ? (
+                <div className="space-y-3">
+                  {selectedDayWorkouts.map((workout) => (
+                    <div
+                      key={workout.id}
+                      className="p-3 bg-gray-50 rounded-lg"
+                    >
+                      <div className="flex items-start justify-between">
+                        <div className="flex-1">
+                          <div className="flex items-baseline gap-2 mb-1">
+                            <span className="font-medium text-gray-900">
+                              {workout.exercise}
+                            </span>
+                            <span className="text-xs text-gray-500">
+                              {formatTime(workout.date)}
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap gap-2">
+                            {workout.sets.map((set, idx) => (
+                              <span
+                                key={idx}
+                                className="inline-block px-2 py-1 text-sm bg-blue-100 text-blue-800 rounded"
+                              >
+                                {set.reps}회
+                              </span>
+                            ))}
+                            <span className="text-sm text-gray-500 self-center">
+                              총 {workout.sets.reduce((sum, set) => sum + set.reps, 0)}회
+                            </span>
+                          </div>
+                        </div>
+                        <button
+                          onClick={() => deleteWorkout(workout.id)}
+                          className="ml-2 text-red-600 hover:text-red-800 text-sm font-medium"
                         >
-                          {set.reps}회
-                        </span>
-                      ))}
+                          삭제
+                        </button>
+                      </div>
                     </div>
-                  </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-12 text-gray-500">
+                  이 날짜에는 운동 기록이 없습니다.
+                  <br />
                   <button
-                    onClick={() => deleteWorkout(workout.id)}
-                    className="ml-4 text-red-600 hover:text-red-800 text-sm font-medium"
+                    onClick={() => setShowInput(true)}
+                    className="mt-2 text-blue-600 hover:text-blue-800 font-medium"
                   >
-                    삭제
+                    운동 추가하기
                   </button>
                 </div>
-              ))}
+              )}
             </div>
           </div>
-        ))}
+        </div>
+      </main>
 
-        {workouts.length === 0 && (
-          <div className="text-center py-12 text-gray-500">
-            아직 운동 기록이 없습니다. 위에서 운동을 기록해보세요!
-          </div>
-        )}
-      </div>
+      {showInput && (
+        <WorkoutInput
+          selectedDate={selectedDate}
+          onSubmit={handleWorkoutSubmit}
+          onClose={() => setShowInput(false)}
+        />
+      )}
     </div>
   );
 }
