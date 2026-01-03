@@ -34,6 +34,10 @@ export default function Home() {
     setShowInput(true);
   };
 
+  const handleMonthChange = (date: Date) => {
+    setSelectedDate(date);
+  };
+
   const handleWorkoutSubmit = (exercise: string, reps: number[]) => {
     const newWorkout: WorkoutEntry = {
       id: Date.now().toString(),
@@ -80,13 +84,15 @@ export default function Home() {
     <div className="min-h-screen bg-gray-50">
       <Header />
 
-      <main className="max-w-4xl mx-auto p-4 sm:p-6">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div>
+      <main className="max-w-7xl mx-auto p-4 sm:p-6">
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+          <div className="xl:col-span-2">
             <Calendar
               selectedDate={selectedDate}
               onDateSelect={handleDateSelect}
+              onMonthChange={handleMonthChange}
               workoutDates={workoutDates}
+              workouts={workouts}
             />
           </div>
 
