@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Header from "@/components/Header";
 import Calendar from "@/components/Calendar";
 import WorkoutInput from "@/components/WorkoutInput";
+import WorkoutCard from "@/components/WorkoutCard";
 
 interface WorkoutSet {
   reps: number;
@@ -109,42 +110,13 @@ export default function Home() {
               {selectedDayWorkouts.length > 0 ? (
                 <div className="space-y-3">
                   {selectedDayWorkouts.map((workout) => (
-                    <div
+                    <WorkoutCard
                       key={workout.id}
-                      className="p-3 bg-gray-50 rounded-lg"
-                    >
-                      <div className="flex items-start justify-between">
-                        <div className="flex-1">
-                          <div className="flex items-baseline gap-2 mb-1">
-                            <span className="font-medium text-gray-900">
-                              {workout.exercise}
-                            </span>
-                            <span className="text-xs text-gray-500">
-                              {formatTime(workout.date)}
-                            </span>
-                          </div>
-                          <div className="flex flex-wrap gap-2">
-                            {workout.sets.map((set, idx) => (
-                              <span
-                                key={idx}
-                                className="inline-block px-2 py-1 text-sm bg-blue-100 text-blue-800 rounded"
-                              >
-                                {set.reps}회
-                              </span>
-                            ))}
-                            <span className="text-sm text-gray-500 self-center">
-                              총 {workout.sets.reduce((sum, set) => sum + set.reps, 0)}회
-                            </span>
-                          </div>
-                        </div>
-                        <button
-                          onClick={() => deleteWorkout(workout.id)}
-                          className="ml-2 text-red-600 hover:text-red-800 text-sm font-medium"
-                        >
-                          삭제
-                        </button>
-                      </div>
-                    </div>
+                      exercise={workout.exercise}
+                      time={formatTime(workout.date)}
+                      sets={workout.sets}
+                      onDelete={() => deleteWorkout(workout.id)}
+                    />
                   ))}
                 </div>
               ) : (

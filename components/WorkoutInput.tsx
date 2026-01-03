@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import ExerciseButton from "./ExerciseButton";
 
 interface WorkoutInputProps {
   selectedDate: Date;
@@ -77,20 +78,12 @@ export default function WorkoutInput({ selectedDate, onSubmit, onClose }: Workou
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   {PRESET_WORKOUTS.map((workout) => (
-                    <button
+                    <ExerciseButton
                       key={workout}
-                      type="button"
+                      name={workout}
+                      isSelected={exercise === workout}
                       onClick={() => setExercise(workout)}
-                      className={`
-                        px-4 py-2 rounded-lg border transition-colors
-                        ${exercise === workout
-                          ? "bg-blue-600 text-white border-blue-600"
-                          : "bg-white text-gray-700 border-gray-300 hover:border-blue-600"
-                        }
-                      `}
-                    >
-                      {workout}
-                    </button>
+                    />
                   ))}
                 </div>
                 <button
